@@ -39,6 +39,10 @@ func ThreeWay(filePath, base, ours, theirs string) MergeResult {
 		if r, ok := mergeJSON(base, ours, theirs); ok {
 			return r
 		}
+	case ext == ".yml" || ext == ".yaml":
+		if r, ok := mergeYAML(base, ours, theirs); ok {
+			return r
+		}
 	case ext == ".toml" || ext == ".ini" || baseName == ".env" || strings.HasPrefix(baseName, ".env."):
 		return mergeKeyValueTOML(base, ours, theirs, ext == ".toml")
 	case ext == ".md" || ext == ".markdown":

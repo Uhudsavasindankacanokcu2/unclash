@@ -7,7 +7,7 @@ func TestSelftestSuite(t *testing.T) {
 	if err != nil {
 		t.Fatalf("selftest failed: %v", err)
 	}
-	if n != 24 {
-		t.Fatalf("expected 24 tests, ran %d", n)
+	if n != 28 {
+		t.Fatalf("expected 28 tests, ran %d", n)
 	}
 }

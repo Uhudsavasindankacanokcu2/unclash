@@ -17,7 +17,7 @@
 
 Single-binary, zero-dependency Go engine that upgrades Git merging for parallel developers and multi-agent coding fleets:
 
-- **Drop-In Structural 3-Way Git Merge Driver (`unclash merge`):** Replaces dumb line-based `diff3` with algebraic import-set merging (`Go`, `Rust`, `TypeScript/JavaScript`, `Python`, `C/C++`), commutative top-level declaration merging (independent functions, methods, structs, and tests appended at the same anchor merge with zero conflicts), recursive JSON AST merging, section-aware `Cargo.toml`/`.env` key-value merging, and Markdown table row merging. True overlapping scalar or statement edits always emit explicit `<<<<<<<` markers and exit `1` (zero silent data loss).
+- **Drop-In Structural 3-Way Git Merge Driver (`unclash merge`):** Replaces dumb line-based `diff3` with algebraic import-set merging (`Go`, `Rust`, `TypeScript/JavaScript`, `Python`, `C/C++`), commutative top-level declaration merging (independent functions, methods, structs, and tests appended at the same anchor merge with zero conflicts), recursive JSON AST merging, anchor-preserving YAML 3-way merging (Kubernetes, Helm, Docker Compose, GitHub Actions), section-aware `Cargo.toml`/`.env` key-value merging, Markdown table row merging, and automatic `.git/rr-cache` rerere seeding (`--seed-rerere`). True overlapping scalar or statement edits always emit explicit `<<<<<<<` markers and exit `1` (zero silent data loss).
 - **Cross-File Semantic Build-Poison Detector (`unclash check`):** Catches silent conflicts where `git merge` reports 0 textual conflicts yet breaks compilation: `CLASH-SIG-DRIFT` (Branch A changes or deletes a function signature while Branch B adds a call in another file), `CLASH-DUP-DEF` (independent duplicate symbols, HTTP routes, or SQL migration sequence prefixes), and `CLASH-IMPORT-REMOVED`.
 - **Multi-Agent Fleet Collision Matrix & Atomic Footprint Leases (`unclash matrix`, `unclash lease`):** Computes an `N x N` branch collision matrix with a minimum-friction merge order, and coordinates parallel AI agents across Git worktrees via lockfile-guarded `.git/unclash/leases.json` symbol/file reservations (`src/auth.rs#verify_token`).
 
@@ -58,7 +58,7 @@ unclash install-git
 ## Commands
 
 ```text
-unclash merge <BASE> <OURS> <THEIRS> [-o <OUT>] [--filepath <PATH>] [--json]
+unclash merge <BASE> <OURS> <THEIRS> [-o <OUT>] [--filepath <PATH>] [--seed-rerere] [--repo DIR] [--json]
 unclash check <BRANCH_A> <BRANCH_B> [--repo DIR] [--base REV] [--format text|json|sarif] [--comment-body]
 unclash matrix [BRANCH...] [--repo DIR] [--json]
 unclash lease <claim|release|list> [--repo DIR] [--agent NAME] [--target FILE[#SYMBOL]] [--ttl 15m]

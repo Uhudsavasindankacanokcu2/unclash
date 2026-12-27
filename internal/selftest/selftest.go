@@ -24,7 +24,7 @@ func check(ok bool, msg string) error {
 	return nil
 }
 
-// Run executes all 24 deterministic self-tests.
+// Run executes all 28 deterministic self-tests.
 func Run() (int, error) {
 	cases := []struct {
 		name string
@@ -54,6 +54,10 @@ func Run() (int, error) {
 		{"22_install_and_uninstall_git_merge_driver", t22},
 		{"23_benchmark_100_scenarios_invariant", t23},
 		{"24_reports_sarif_pr_html_and_mcp_roundtrip", t24},
+		{"25_yaml_compose_and_anchors_preserved", t25},
+		{"26_yaml_k8s_keyed_list_and_scalar_conflict", t26},
+		{"27_git_rerere_cache_seeding", t27},
+		{"28_mcp_yaml_and_rerere_roundtrip", t28},
 	}
 
 	for _, tc := range cases {
@@ -393,5 +397,154 @@ func t24() error {
 			ok2 && strings.Contains(r2, "unclash_lease") &&
 			ok3 && strings.Contains(r3, `\"conflicts\": 0`),
 		"reports or MCP roundtrip failed",
+	)
+}
+
+func t25() error {
+	base := `# shared anchor defaults
+x-common: &default-env
+  restart: unless-stopped
+services:
+  api:
+    <<: *default-env
+    image: acme/api:1.0
+`
+	ours := `# shared anchor defaults
+x-common: &default-env
+  restart: unless-stopped
+services:
+  api:
+    <<: *default-env
+    image: acme/api:1.1
+  worker:
+    <<: *default-env
+    image: acme/worker:1.0
+`
+	theirs := `# shared anchor defaults
+x-common: &default-env
+  restart: unless-stopped
+services:
+  api:
+    <<: *default-env
+    image: acme/api:1.0
+  cache:
+    image: redis:7-alpine
+`
+	r := merge.ThreeWay("docker-compose.yml", base, ours, theirs)
+	return check(
+		r.Strategy == "yaml-ast" && r.Conflicts == 0 &&
+			strings.Contains(r.Merged, "&default-env") &&
+			strings.Contains(r.Merged, "<<: *default-env") &&
+			strings.Contains(r.Merged, "# shared anchor defaults") &&
+			strings.Contains(r.Merged, "acme/api:1.1") &&
+			strings.Contains(r.Merged, "worker:") &&
+			strings.Contains(r.Merged, "cache:"),
+		fmt.Sprintf("YAML anchor-preserving merge failed: conflicts=%d strategy=%s\n%s", r.Conflicts, r.Strategy, r.Merged),
+	)
+}
+
+func t26() error {
+	base := `apiVersion: apps/v1
+kind: Deployment
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: api
+          image: acme/api:1.0
+          env:
+            - name: PORT
+              value: "8080"
+`
+	ours := `apiVersion: apps/v1
+kind: Deployment
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: api
+          image: acme/api:1.0
+          env:
+            - name: PORT
+              value: "8080"
+            - name: LOG_LEVEL
+              value: "info"
+`
+	theirs := `apiVersion: apps/v1
+kind: Deployment
+spec:
+  replicas: 2
+  template:
+    spec:
+      containers:
+        - name: api
+          image: acme/api:1.0
+          env:
+            - name: PORT
+              value: "8080"
+        - name: metrics
+          image: prom/exporter:1.0
+`
+	clean := merge.ThreeWay("deploy.yaml", base, ours, theirs)
+	conflict := merge.ThreeWay(
+		"deploy.yaml",
+		base,
+		strings.Replace(base, "replicas: 2", "replicas: 3", 1),
+		strings.Replace(base, "replicas: 2", "replicas: 5", 1),
+	)
+	return check(
+		clean.Conflicts == 0 &&
+			strings.Contains(clean.Merged, "LOG_LEVEL") &&
+			strings.Contains(clean.Merged, "name: metrics") &&
+			conflict.Conflicts >= 1 &&
+			strings.Contains(conflict.Merged, "<<<<<<<"),
+		fmt.Sprintf("K8s YAML keyed-list merge or conflict refusal failed: clean=%d conflict=%d", clean.Conflicts, conflict.Conflicts),
+	)
+}
+
+func t27() error {
+	dir, err := makeTempGitRepo()
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+
+	base := "[dependencies]\nserde = \"1.0\"\n"
+	ours := "[dependencies]\nserde = \"1.0\"\ntokio = \"1.40\"\n"
+	theirs := "[dependencies]\nserde = \"1.0\"\nclap = \"4.5\"\n"
+	res := merge.ThreeWay("Cargo.toml", base, ours, theirs)
+	if res.Conflicts != 0 {
+		return fmt.Errorf("expected clean unclash merge before rerere seed")
+	}
+	id, seeded, err := fleet.SeedRerere(dir, base, ours, theirs, res.Merged)
+	if err != nil || !seeded || len(id) != 40 {
+		return fmt.Errorf("SeedRerere failed: id=%q seeded=%v err=%v", id, seeded, err)
+	}
+	pre, err1 := os.ReadFile(filepath.Join(dir, ".git", "rr-cache", id, "preimage"))
+	post, err2 := os.ReadFile(filepath.Join(dir, ".git", "rr-cache", id, "postimage"))
+	return check(
+		err1 == nil && err2 == nil &&
+			strings.Contains(string(pre), "<<<<<<<\n") &&
+			strings.Contains(string(pre), ">>>>>>>\n") &&
+			string(post) == res.Merged,
+		"rr-cache preimage/postimage verification failed",
+	)
+}
+
+func t28() error {
+	dir, err := makeTempGitRepo()
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	req := fmt.Sprintf(`{"jsonrpc":"2.0","id":28,"method":"tools/call","params":{"name":"unclash_merge","arguments":{"filepath":"values.yaml","repo":%q,"seed_rerere":true,"base":"env:\n  a: 1\n","ours":"env:\n  a: 1\n  b: 2\n","theirs":"env:\n  a: 1\n  c: 3\n"}}}`, dir)
+	resp, ok := mcp.HandleRequest("1.1.0", req)
+	return check(
+		ok && strings.Contains(resp, `\"strategy\": \"yaml-ast\"`) &&
+			strings.Contains(resp, `\"conflicts\": 0`) &&
+			strings.Contains(resp, "seeded git rr-cache/"),
+		"MCP YAML merge + rerere seeding roundtrip failed: "+resp,
 	)
 }

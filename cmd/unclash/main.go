@@ -16,7 +16,7 @@ import (
 	"github.com/Uhudsavasindankacanokcu2/unclash/internal/semantic"
 )
 
-const version = "1.0.0"
+const version = "1.1.0"
 
 func printHelp() {
 	fmt.Printf(`unclash %s - Structural 3-way Git merge driver, cross-file semantic build-poison detector, and multi-agent worktree coordinator
@@ -25,7 +25,7 @@ USAGE:
   unclash <COMMAND> [ARGS]
 
 COMMANDS:
-  merge <BASE> <OURS> <THEIRS> [-o <OUT>] [--filepath <PATH>] [--json]
+  merge <BASE> <OURS> <THEIRS> [-o <OUT>] [--filepath <PATH>] [--seed-rerere] [--repo DIR] [--json]
                         Drop-in Git custom merge driver (exit 0 clean, exit 1 true conflict)
   check <BRANCH_A> <BRANCH_B> [--repo DIR] [--base REV] [--format text|json|sarif] [--comment-body]
                         Catch silent cross-file semantic build-poison clashes before merging
@@ -38,7 +38,7 @@ COMMANDS:
   html [BRANCH...] [--repo DIR] [-o clash-matrix.html]
                         Generate a zero-CDN dark-mode HTML Multi-Agent Fleet Collision Matrix
   mcp                   Run stdio JSON-RPC 2.0 MCP server
-  selftest              Run 24 built-in deterministic verification tests
+  selftest              Run 28 built-in deterministic verification tests
   bench                 Run 100-scenario head-to-head diff3 vs unclash benchmark
 
 FLAGS:
@@ -107,6 +107,8 @@ func main() {
 func cmdMerge(args []string) int {
 	var pos []string
 	var outPath, fileHint string
+	repo := "."
+	seedRerere := false
 	asJSON := false
 
 	for i := 0; i < len(args); i++ {
@@ -121,6 +123,13 @@ func cmdMerge(args []string) int {
 				fileHint = args[i+1]
 				i++
 			}
+		case "--repo", "-C":
+			if i+1 < len(args) {
+				repo = args[i+1]
+				i++
+			}
+		case "--seed-rerere":
+			seedRerere = true
 		case "--json":
 			asJSON = true
 		default:
@@ -128,7 +137,7 @@ func cmdMerge(args []string) int {
 		}
 	}
 	if len(pos) < 3 {
-		fmt.Fprintln(os.Stderr, "usage: unclash merge <BASE> <OURS> <THEIRS> [-o <OUT>] [--filepath <PATH>]")
+		fmt.Fprintln(os.Stderr, "usage: unclash merge <BASE> <OURS> <THEIRS> [-o <OUT>] [--filepath <PATH>] [--seed-rerere]")
 		return 2
 	}
 	b, err1 := os.ReadFile(pos[0])
@@ -143,6 +152,11 @@ func cmdMerge(args []string) int {
 	}
 
 	res := merge.ThreeWay(fileHint, string(b), string(o), string(t))
+	if seedRerere && res.Conflicts == 0 {
+		if id, seeded, err := fleet.SeedRerere(repo, string(b), string(o), string(t), res.Merged); err == nil && seeded {
+			res.Notes = append(res.Notes, "seeded git rr-cache/"+id)
+		}
+	}
 	if outPath != "" {
 		if err := os.WriteFile(outPath, []byte(res.Merged), 0644); err != nil {
 			fmt.Fprintf(os.Stderr, "write %s: %v\n", outPath, err)

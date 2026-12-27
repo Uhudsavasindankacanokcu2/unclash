@@ -84,14 +84,16 @@ func HandleRequest(version, line string) (string, bool) {
 			"tools": []map[string]any{
 				{
 					"name":        "unclash_merge",
-					"description": "Perform a structural 3-way merge across base, ours, and theirs content for code, JSON, TOML, .env, or Markdown tables.",
+					"description": "Perform a structural 3-way merge across base, ours, and theirs content for code, JSON, YAML (anchor-preserving), TOML, .env, or Markdown tables, with optional git rerere cache seeding.",
 					"inputSchema": map[string]any{
 						"type": "object",
 						"properties": map[string]any{
-							"filepath": map[string]any{"type": "string"},
-							"base":     map[string]any{"type": "string"},
-							"ours":     map[string]any{"type": "string"},
-							"theirs":   map[string]any{"type": "string"},
+							"filepath":    map[string]any{"type": "string"},
+							"base":        map[string]any{"type": "string"},
+							"ours":        map[string]any{"type": "string"},
+							"theirs":      map[string]any{"type": "string"},
+							"seed_rerere": map[string]any{"type": "boolean"},
+							"repo":        map[string]any{"type": "string"},
 						},
 						"required": []string{"filepath", "base", "ours", "theirs"},
 					},
@@ -185,6 +187,15 @@ func dispatch(name string, args map[string]any) (string, error) {
 			return "", fmt.Errorf("unclash_merge requires 'filepath'")
 		}
 		res := merge.ThreeWay(fp, base, ours, theirs)
+		if seed, _ := args["seed_rerere"].(bool); seed && res.Conflicts == 0 {
+			repo := sarg(args, "repo")
+			if repo == "" {
+				repo = "."
+			}
+			if id, ok, err := fleet.SeedRerere(repo, base, ours, theirs, res.Merged); err == nil && ok {
+				res.Notes = append(res.Notes, "seeded git rr-cache/"+id)
+			}
+		}
 		b, _ := json.MarshalIndent(res, "", "  ")
 		return string(b), nil
 

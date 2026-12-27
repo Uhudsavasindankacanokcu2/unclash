@@ -340,6 +340,8 @@ func InstallGitDriver(repoDir string, dryRun, uninstall bool) (string, error) {
 		"*.py merge=unclash",
 		"*.json merge=unclash",
 		"*.toml merge=unclash",
+		"*.yml merge=unclash",
+		"*.yaml merge=unclash",
 		"*.md merge=unclash",
 		markerEnd,
 	}, "\n") + "\n"

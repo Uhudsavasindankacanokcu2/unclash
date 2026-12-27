@@ -13,9 +13,9 @@ Resolve commutative code/config merges structurally and catch silent cross-file 
   ```sh
   unclash install-git
   ```
-- Perform a structural 3-way merge on three files:
+- Perform a structural 3-way merge on code, JSON, YAML, TOML, or Markdown files (optionally seeding `.git/rr-cache`):
   ```sh
-  unclash merge base.go ours.go theirs.go -o merged.go --filepath pkg/api.go
+  unclash merge base.go ours.go theirs.go -o merged.go --filepath pkg/api.go --seed-rerere
   ```
 - Check two Git branches for cross-file semantic build poison (SARIF or PR comment supported):
   ```sh
