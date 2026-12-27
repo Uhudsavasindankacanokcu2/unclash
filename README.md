@@ -37,6 +37,12 @@ flowchart LR
 
 ## Install
 
+Claude Code Marketplace:
+
+```sh
+claude plugin install unclash --marketplace Uhudsavasindankacanokcu2/unclash
+```
+
 Homebrew:
 
 ```sh
