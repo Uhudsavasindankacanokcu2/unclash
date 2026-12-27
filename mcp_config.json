@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "unclash": {
+      "command": "unclash",
+      "args": ["mcp"]
+    }
+  }
+}

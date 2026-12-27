@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" fill="none">
+  <rect width="800" height="320" rx="12" fill="#111110" stroke="#2a2a26"/>
+  <rect width="800" height="34" rx="12" fill="#181816"/>
+  <circle cx="20" cy="17" r="5" fill="#f43f5e"/>
+  <circle cx="38" cy="17" r="5" fill="#f59e0b"/>
+  <circle cx="56" cy="17" r="5" fill="#34d399"/>
+  <text x="315" y="21" fill="#9e9b90" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="12">unclash bench &amp; check</text>
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="12">
+    <text x="20" y="64" fill="#34d399">$ unclash bench</text>
+    <text x="20" y="88" fill="#f4f3ee">unclash bench (100 multi-agent scenarios):</text>
+    <text x="20" y="108" fill="#f59e0b">  Commutative merges (60):       diff3 false conflicts=60/60 (100%)   unclash clean=60/60 (100%)</text>
+    <text x="20" y="128" fill="#34d399">  True value conflicts (20):     unclash safe conflict refusals=20/20 (0 silent data loss)</text>
+    <text x="20" y="148" fill="#fda4af">  Cross-file build poison (20):  diff3 caught=0/20 (0%)               unclash caught=20/20 (100%)</text>
+    <text x="20" y="184" fill="#34d399">$ unclash check agent-auth agent-routes</text>
+    <text x="20" y="206" fill="#fda4af">unclash check  [1 semantic clash(es)]  agent-auth &lt;-&gt; agent-routes</text>
+    <text x="20" y="226" fill="#fda4af">  [CRITICAL] CLASH-SIG-DRIFT  Silent build poison: agent-auth changed VerifyToken (1 -&gt; 2 args)</text>
+    <text x="20" y="246" fill="#9e9b90">             sideA: auth.go:3  |  sideB: routes.go:11 (Git reports 0 textual conflicts!)</text>
+    <text x="20" y="276" fill="#38bdf8">$ unclash install-git &amp;&amp; unclash matrix</text>
+    <text x="20" y="296" fill="#34d399">Recommended Merge Order: main -&gt; agent-logging -&gt; agent-routes -&gt; agent-auth</text>
+  </g>
+</svg>

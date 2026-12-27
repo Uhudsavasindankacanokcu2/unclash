@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 96" fill="none">
+  <rect width="440" height="96" rx="14" fill="#f8f7f3" stroke="#d9d6cc"/>
+  <g transform="translate(22,16) scale(0.5)">
+    <path d="M34 24V56C34 70 48 76 64 76C80 76 94 70 94 56V24" stroke="#0284c7" stroke-width="7" stroke-linecap="round"/>
+    <path d="M64 76V106" stroke="#059669" stroke-width="7" stroke-linecap="round"/>
+    <circle cx="34" cy="24" r="8" fill="#0284c7"/>
+    <circle cx="94" cy="24" r="8" fill="#d97706"/>
+    <circle cx="64" cy="106" r="9" fill="#059669"/>
+  </g>
+  <text x="102" y="48" fill="#111110" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="30" font-weight="700" letter-spacing="-0.5">unclash</text>
+  <text x="103" y="72" fill="#57534e" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="12.5">Structural Git merge driver &amp; multi-agent coordinator</text>
+</svg>

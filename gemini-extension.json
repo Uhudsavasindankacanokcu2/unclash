@@ -1,0 +1,11 @@
+{
+  "name": "unclash",
+  "version": "1.0.0",
+  "description": "Structural 3-way Git merge driver, cross-file semantic build-poison detector, and multi-agent worktree coordinator.",
+  "mcpServers": {
+    "unclash": {
+      "command": "unclash",
+      "args": ["mcp"]
+    }
+  }
+}

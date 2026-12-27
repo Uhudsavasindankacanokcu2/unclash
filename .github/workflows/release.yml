@@ -1,0 +1,52 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version: "1.24"
+      - name: Cross-compile release archives
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VER="${TAG_NAME#v}"
+          mkdir -p dist
+          for target in darwin/arm64 darwin/amd64 linux/arm64 linux/amd64 windows/amd64 windows/arm64; do
+            OS="${target%/*}"
+            ARCH="${target#*/}"
+            EXT=""
+            if [ "$OS" = "windows" ]; then EXT=".exe"; fi
+            STAGE="dist/unclash_${VER}_${OS}_${ARCH}"
+            mkdir -p "$STAGE"
+            CGO_ENABLED=0 GOOS="$OS" GOARCH="$ARCH" go build -trimpath -ldflags="-s -w" -o "${STAGE}/unclash${EXT}" ./cmd/unclash
+            cp README.md LICENSE "$STAGE/"
+            if [ "$OS" = "windows" ]; then
+              (cd dist && zip -qr "unclash_${VER}_${OS}_${ARCH}.zip" "unclash_${VER}_${OS}_${ARCH}")
+            else
+              tar -C dist -czf "dist/unclash_${VER}_${OS}_${ARCH}.tar.gz" "unclash_${VER}_${OS}_${ARCH}"
+            fi
+            rm -rf "$STAGE"
+          done
+          (cd dist && sha256sum unclash_* > SHA256SUMS)
+          cat dist/SHA256SUMS
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3
+        with:
+          generate_release_notes: true
+          files: |
+            dist/unclash_*.tar.gz
+            dist/unclash_*.zip
+            dist/SHA256SUMS
